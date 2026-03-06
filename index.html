@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hoteles en Antigua Guatemala — Comparación 8–10 Abril</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#1a1a2e; --card:#16213e; --accent:#e94560; --gold:#f5c542; --text:#eaeaea; --muted:#a0a0b8; --ref:#0f3460; --green:#4ecca3; }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);}
+  a{color:var(--accent);text-decoration:none;}a:hover{text-decoration:underline;}
+
+  .header{text-align:center;padding:22px 20px 14px;background:linear-gradient(135deg,#0f3460 0%,#1a1a2e 60%,#16213e 100%);border-bottom:2px solid var(--accent);}
+  .header h1{font-family:'Playfair Display',serif;font-size:1.7rem;font-weight:700;background:linear-gradient(90deg,var(--gold),#fff,var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+  .header p{color:var(--muted);font-size:.82rem;margin-top:4px;}
+
+  .tabs{display:flex;justify-content:center;background:var(--card);border-bottom:1px solid rgba(233,69,96,.2);}
+  .tab{padding:12px 28px;cursor:pointer;font-size:.85rem;font-weight:600;color:var(--muted);border-bottom:3px solid transparent;transition:all .2s;user-select:none;}
+  .tab:hover{color:var(--text);}.tab.active{color:var(--gold);border-bottom-color:var(--gold);}
+  .panel{display:none;}.panel.active{display:block;}
+
+  .map-layout{display:flex;height:calc(100vh - 130px);}
+  #map{flex:1;min-height:400px;}
+  .sidebar{width:380px;overflow-y:auto;padding:14px;background:var(--bg);border-left:1px solid rgba(233,69,96,.2);}
+  .sidebar::-webkit-scrollbar{width:5px;}.sidebar::-webkit-scrollbar-thumb{background:var(--accent);border-radius:3px;}
+
+  .hotel-card{background:var(--card);border-radius:10px;padding:14px;margin-bottom:10px;border:1px solid rgba(255,255,255,.06);transition:all .2s;cursor:pointer;position:relative;overflow:hidden;}
+  .hotel-card::before{content:'';position:absolute;top:0;left:0;width:4px;height:100%;border-radius:10px 0 0 10px;}
+  .hotel-card.reference::before{background:var(--gold);}.hotel-card:not(.reference)::before{background:var(--green);}
+  .hotel-card:hover{transform:translateX(-2px);border-color:rgba(233,69,96,.3);}
+  .hotel-card.reference{border-color:rgba(245,197,66,.3);background:linear-gradient(135deg,var(--card),var(--ref));}
+  .card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
+  .hotel-name{font-family:'Playfair Display',serif;font-size:.95rem;font-weight:600;}
+  .badge{font-size:.6rem;font-weight:600;padding:2px 7px;border-radius:20px;white-space:nowrap;}
+  .badge.ref{background:var(--gold);color:#1a1a2e;}.badge.stars{background:rgba(78,204,163,.15);color:var(--green);border:1px solid rgba(78,204,163,.3);}
+  .hotel-meta{color:var(--muted);font-size:.72rem;margin:4px 0 6px;line-height:1.5;}.hotel-meta .phone{color:var(--green);}
+
+  .links-row{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;}
+  .link-pill{font-size:.6rem;font-weight:600;padding:3px 8px;border-radius:12px;text-decoration:none;transition:all .15s;display:inline-flex;align-items:center;gap:3px;}
+  .link-pill.book{background:var(--accent);color:#fff;}.link-pill.book:hover{background:#c73a52;text-decoration:none;}
+  .link-pill.book.ref-btn{background:var(--gold);color:#1a1a2e;}.link-pill.book.ref-btn:hover{background:#ddb030;text-decoration:none;}
+  .link-pill.web{background:rgba(78,204,163,.15);color:var(--green);border:1px solid rgba(78,204,163,.25);}.link-pill.web:hover{background:rgba(78,204,163,.25);text-decoration:none;}
+  .link-pill.social{background:rgba(255,255,255,.06);color:var(--muted);border:1px solid rgba(255,255,255,.1);}.link-pill.social:hover{color:var(--text);text-decoration:none;}
+
+  .price-row{display:flex;align-items:center;justify-content:space-between;margin-top:6px;}
+  .price{font-size:1.1rem;font-weight:700;color:var(--green);}.price.high{color:var(--gold);}
+  .price small{font-size:.63rem;font-weight:400;color:var(--muted);}
+
+  /* TABLE */
+  .table-panel{padding:20px;overflow-x:auto;}
+  .table-panel h2{font-family:'Playfair Display',serif;font-size:1.3rem;margin-bottom:6px;color:var(--gold);}
+  .table-panel .subtitle{color:var(--muted);font-size:.8rem;margin-bottom:16px;}
+  .comp-table{width:100%;border-collapse:collapse;font-size:.78rem;min-width:900px;}
+  .comp-table thead th{background:var(--ref);color:var(--gold);padding:10px 8px;text-align:left;font-weight:600;border-bottom:2px solid var(--accent);white-space:nowrap;position:sticky;top:0;z-index:2;}
+  .comp-table thead th:first-child{border-radius:8px 0 0 0;}.comp-table thead th:last-child{border-radius:0 8px 0 0;}
+  .comp-table tbody td{padding:9px 8px;border-bottom:1px solid rgba(255,255,255,.06);vertical-align:top;}
+  .comp-table tbody tr:hover{background:rgba(78,204,163,.05);}
+  .comp-table tbody tr.ref-row{background:rgba(245,197,66,.08);}.comp-table tbody tr.ref-row:hover{background:rgba(245,197,66,.12);}
+  .comp-table .hotel-col{font-weight:600;color:#fff;min-width:130px;}
+  .comp-table .price-cell{font-weight:700;color:var(--green);white-space:nowrap;}
+  .comp-table .ref-row .price-cell{color:var(--gold);}
+  .comp-table .total-cell{font-weight:700;font-size:.88rem;}
+  .comp-table .gtq{color:var(--muted);font-size:.7rem;display:block;}
+  .comp-table .phone-cell{color:var(--green);font-size:.72rem;white-space:nowrap;}
+  .comp-table .links-cell{font-size:.68rem;}
+  .comp-table .links-cell a{margin-right:6px;white-space:nowrap;}
+  .section-divider{background:var(--ref);color:var(--gold);font-weight:700;text-align:center;padding:6px;font-size:.75rem;letter-spacing:1px;text-transform:uppercase;}
+  .note-box{margin-top:16px;padding:12px 16px;background:var(--card);border-radius:8px;border-left:3px solid var(--accent);font-size:.75rem;color:var(--muted);line-height:1.6;}.note-box strong{color:var(--text);}
+
+  .leaflet-popup-content-wrapper{background:var(--card)!important;color:var(--text)!important;border-radius:10px!important;border:1px solid rgba(233,69,96,.3)!important;box-shadow:0 8px 32px rgba(0,0,0,.5)!important;}
+  .leaflet-popup-tip{background:var(--card)!important;}
+  .leaflet-popup-content{margin:10px 12px!important;font-family:'DM Sans',sans-serif!important;}
+  .popup-name{font-family:'Playfair Display',serif;font-size:.9rem;font-weight:600;margin-bottom:3px;}
+  .popup-price{color:var(--green);font-weight:700;font-size:1rem;}
+  .popup-link{display:inline-block;margin-top:5px;color:var(--accent);font-size:.75rem;font-weight:600;text-decoration:none;}
+  .leaflet-container{background:#0d1b2a!important;}
+
+  @media(max-width:850px){.map-layout{flex-direction:column;height:auto;}#map{height:45vh;}.sidebar{width:100%;border-left:none;}.tab{padding:10px 14px;font-size:.78rem;}}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Hoteles en Antigua Guatemala</h1>
+  <p>8 – 10 de abril 2026 · 3 noches · 2 habitaciones con baño privado · TC: 1 USD ≈ Q7.75</p>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="showPanel('map',this)">🗺️ Mapa</div>
+  <div class="tab" onclick="showPanel('table',this)">📊 Cuadro Comparativo</div>
+</div>
+
+<!-- ===== MAP ===== -->
+<div id="panel-map" class="panel active">
+<div class="map-layout">
+<div id="map"></div>
+<div class="sidebar">
+
+  <!-- PORTA -->
+  <div class="hotel-card reference" onclick="flyTo(14.5567,-90.7345,'porta')">
+    <div class="card-top"><div class="hotel-name">Porta Hotel Antigua</div><span class="badge ref">★ REFERENCIA</span></div>
+    <div class="hotel-meta">8a Calle Poniente No.1 · ⭐⭐⭐⭐⭐ · Rating 9.0<br>📞 <span class="phone">+502 7931-0600</span> · 📍 ~350m del Parque Central</div>
+    <div class="links-row">
+      <a href="https://www.portahotelantigua.com/es/habitaciones" target="_blank" class="link-pill book ref-btn" onclick="event.stopPropagation()">🛏️ Reservar (sitio oficial)</a>
+      <a href="https://www.agoda.com/porta-hotel-antigua/hotel/antigua-guatemala-gt.html" target="_blank" class="link-pill book ref-btn" onclick="event.stopPropagation()">Agoda</a>
+      <a href="https://www.portahotelantigua.com" target="_blank" class="link-pill web" onclick="event.stopPropagation()">🌐 Web</a>
+      <a href="https://www.facebook.com/portahotelantigua" target="_blank" class="link-pill social" onclick="event.stopPropagation()">📘 Facebook</a>
+      <a href="https://www.instagram.com/portahotelantigua/" target="_blank" class="link-pill social" onclick="event.stopPropagation()">📸 Instagram</a>
+    </div>
+    <div class="price-row"><div class="price high">$185 <small>USD/noche</small></div></div>
+  </div>
+
+  <!-- SAN CARLOS -->
+  <div class="hotel-card" onclick="flyTo(14.5563,-90.7371,'sancarlos')">
+    <div class="card-top"><div class="hotel-name">Posada San Carlos La Quinta</div><span class="badge stars">2⭐</span></div>
+    <div class="hotel-meta">5ta Calle Poniente #22 · Rating 8.1<br>📞 <span class="phone">+502 7832-4698</span> · 📍 ~300m Porta · ~200m Parque</div>
+    <div class="links-row">
+      <a href="https://www.agoda.com/es-es/posada-de-san-carlos-la-quinta/hotel/all/antigua-guatemala-gt.html?countryId=41&finalPriceView=1&isShowMobileAppPrice=false&cid=1918349&numberOfBedrooms=&familyMode=false&adults=2&children=0&rooms=2&maxRooms=0&checkIn=2026-04-8&isCalendarCallout=false&childAges=&numberOfGuest=0&missingChildAges=false&travellerType=3&showReviewSubmissionEntry=false&currencyCode=GTQ&isFreeOccSearch=false&los=2&searchrequestid=7bde1e9b-86e0-4dff-96d6-b85f4d7dee7b&ds=tF2J2SRxlBoCh5cQ" target="_blank" class="link-pill book" onclick="event.stopPropagation()">🛏️ Reservar (Agoda)</a>
+      <a href="https://hotelesposadadesancarlos.com/la-quinta/" target="_blank" class="link-pill web" onclick="event.stopPropagation()">🌐 Web</a>
+ 
+      <a href="https://wa.me/50255515568" target="_blank" class="link-pill social" onclick="event.stopPropagation()">💬 WhatsApp</a>
+    </div>
+    <div class="price-row"><div class="price">$50 <small>USD/noche</small></div></div>
+  </div>
+
+  <!-- ARCÁNGEL -->
+  <div class="hotel-card" onclick="flyTo(14.5570,-90.7379,'arcangel')">
+    <div class="card-top"><div class="hotel-name">Posada El Arcángel</div><span class="badge stars">Económico</span></div>
+    <div class="hotel-meta">5a Calle Poniente #26 · Rating 8.1<br>📞 <span class="phone">+502 7832-7426</span> · 📍 ~400m Porta · ~350m Parque</div>
+    <div class="links-row">
+      <a href="https://www.agoda.com/hotel-posada-el-arcangel/hotel/all/antigua-guatemala-gt.html?countryId=41&finalPriceView=1&isShowMobileAppPrice=false&cid=1918349&numberOfBedrooms=&familyMode=false&adults=2&children=0&rooms=2&maxRooms=0&checkIn=2026-04-8&isCalendarCallout=false&childAges=&numberOfGuest=0&missingChildAges=false&travellerType=3&showReviewSubmissionEntry=false&currencyCode=GTQ&isFreeOccSearch=false&los=2&searchrequestid=b0103011-35fa-4a8f-abbf-bee2955a70f7&ds=tF2J2SRxlBoCh5cQ" target="_blank" class="link-pill book" onclick="event.stopPropagation()">🛏️ Reservar (Agoda)</a>
+      <a href="https://www.booking.com/hotel/gt/posada-el-arcangel-antigua.es.html" target="_blank" class="link-pill web" onclick="event.stopPropagation()">Booking</a>
+    </div>
+    <div class="price-row"><div class="price">$36 <small>USD/noche</small></div></div>
+  </div>
+
+  <!-- SAN VICENTE -->
+  <div class="hotel-card" onclick="flyTo(14.5553,-90.7338,'sanvicente')">
+    <div class="card-top"><div class="hotel-name">Posada San Vicente</div><span class="badge stars">3⭐</span></div>
+    <div class="hotel-meta">6a Av. Sur #6 · Rating 8.5<br>📞 <span class="phone">+502 7832-3311</span> · 📍 ~200m Porta · ~100m Parque</div>
+    <div class="links-row">
+      <a href="https://www.agoda.com/posada-san-vicente-by-ahs/hotel/all/antigua-guatemala-gt.html?countryId=41&finalPriceView=1&isShowMobileAppPrice=false&cid=1918349&numberOfBedrooms=&familyMode=false&adults=2&children=0&rooms=2&maxRooms=0&checkIn=2026-04-8&isCalendarCallout=false&childAges=&numberOfGuest=0&missingChildAges=false&travellerType=3&showReviewSubmissionEntry=false&currencyCode=GTQ&isFreeOccSearch=false&los=2&searchrequestid=b0103011-35fa-4a8f-abbf-bee2955a70f7&ds=tF2J2SRxlBoCh5cQ" target="_blank" class="link-pill book" onclick="event.stopPropagation()">🛏️ Reservar (Agoda)</a>
+      <a href="https://www.posadasanvicente.com" target="_blank" class="link-pill web" onclick="event.stopPropagation()">🌐 Web</a>
+      <a href="https://www.facebook.com/hotelposadasanvicente" target="_blank" class="link-pill social" onclick="event.stopPropagation()">📘 Facebook</a>
+    </div>
+    <div class="price-row"><div class="price">$50 <small>USD/noche</small></div></div>
+  </div>
+
+  <!-- DON VALENTINO -->
+  <div class="hotel-card" onclick="flyTo(14.5564,-90.7383,'valentino')">
+    <div class="card-top"><div class="hotel-name">Hotel Don Valentino</div><span class="badge stars">3⭐</span></div>
+    <div class="hotel-meta">5ta Calle Poniente #28 · Rating 7.2<br>📞 <span class="phone">+502 7832-0384</span> · 📍 ~450m Porta · ~250m Parque</div>
+    <div class="links-row">
+      <a href="https://www.agoda.com/posada-don-valentino-by-ahs/hotel/antigua-guatemala-gt.html?countryId=41&finalPriceView=1&isShowMobileAppPrice=false&cid=1918349&numberOfBedrooms=&familyMode=false&adults=2&children=0&rooms=2&maxRooms=0&checkIn=2026-04-8&isCalendarCallout=false&childAges=&numberOfGuest=0&missingChildAges=false&travellerType=3&showReviewSubmissionEntry=false&currencyCode=GTQ&isFreeOccSearch=false&tspTypes=2%2C8&los=2&searchrequestid=b0103011-35fa-4a8f-abbf-bee2955a70f7&ds=tF2J2SRxlBoCh5cQ" target="_blank" class="link-pill book" onclick="event.stopPropagation()">🛏️ Reservar (Agoda)</a>
+      
+
+    </div>
+    <div class="price-row"><div class="price">$50 <small>USD/noche</small></div></div>
+  </div>
+
+  <!-- SANTA LUCÍA -->
+  <div class="hotel-card" onclick="flyTo(14.5590,-90.7330,'santalucia')">
+    <div class="card-top"><div class="hotel-name">La Quinta Santa Lucía</div><span class="badge stars">2⭐</span></div>
+    <div class="hotel-meta">Calzada Santa Lucía Norte #5 · Rating 8.1<br>📞 <span class="phone">+502 7832-7426</span> · 📍 ~500m Porta · ~350m Parque</div>
+    <div class="links-row">
+      <a href="https://www.agoda.com/la-quinta-santa-lucia/hotel/all/antigua-guatemala-gt.html?countryId=41&finalPriceView=1&isShowMobileAppPrice=false&cid=1918349&numberOfBedrooms=&familyMode=false&adults=2&children=0&rooms=2&maxRooms=0&checkIn=2026-04-8&isCalendarCallout=false&childAges=&numberOfGuest=0&missingChildAges=false&travellerType=3&showReviewSubmissionEntry=false&currencyCode=GTQ&isFreeOccSearch=false&los=2&searchrequestid=b0103011-35fa-4a8f-abbf-bee2955a70f7&ds=tF2J2SRxlBoCh5cQ" target="_blank" class="link-pill book" onclick="event.stopPropagation()">🛏️ Reservar (Agoda)</a>
+      <a href="https://www.booking.com/hotel/gt/la-quinta-santa-lucia.es.html" target="_blank" class="link-pill web" onclick="event.stopPropagation()">Booking</a>
+    </div>
+    <div class="price-row"><div class="price">$47 <small>USD/noche</small></div></div>
+  </div>
+
+  <div style="text-align:center;padding:8px;color:var(--muted);font-size:.62rem;">Precios estimados. Verificar en enlaces. TC: 1 USD ≈ Q7.75</div>
+</div>
+</div>
+</div>
+
+<!-- ===== TABLE ===== -->
+<div id="panel-table" class="panel">
+<div class="table-panel">
+  <h2>Costos: 8 al 10 de abril 2026 — 3 noches, 2 habitaciones</h2>
+  <p class="subtitle">Precio por habitación individual/single con baño privado · TC: 1 USD ≈ Q7.75</p>
+
+  <table class="comp-table">
+    <thead><tr>
+      <th>Hotel</th><th>Cat.</th><th>Rating</th><th>Teléfono</th><th>Dist. Porta</th><th>Dist. Parque</th>
+      <th>Precio/noche<br>(1 hab.)</th><th>Subtotal<br>1 hab. × 3</th><th>TOTAL<br>2 hab. × 3</th><th>Enlaces</th>
+    </tr></thead>
+    <tbody>
+      <tr class="ref-row">
+        <td class="hotel-col">Porta Hotel Antigua<br><span style="font-weight:400;font-size:.66rem;color:var(--muted)">8a Calle Poniente #1</span></td>
+        <td>5⭐</td><td>9.0</td><td class="phone-cell">+502 7931-0600</td><td style="text-align:center">—</td><td>~350m</td>
+        <td class="price-cell">$185<span class="gtq">Q1,434</span></td>
+        <td class="price-cell">$555<span class="gtq">Q4,301</span></td>
+        <td class="price-cell total-cell">$1,110<span class="gtq">Q8,603</span></td>
+        <td class="links-cell">
+          <a href="https://www.portahotelantigua.com/es/habitaciones" target="_blank">🛏️ Reservar</a><br>
+          <a href="https://www.agoda.com/porta-hotel-antigua/hotel/antigua-guatemala-gt.html" target="_blank">Agoda</a>
+          <a href="https://www.portahotelantigua.com" target="_blank">🌐 Web</a><br>
+          <a href="https://www.facebook.com/portahotelantigua" target="_blank">📘 FB</a>
+          <a href="https://www.instagram.com/portahotelantigua/" target="_blank">📸 IG</a>
+        </td>
+      </tr>
+      <tr><td colspan="10" class="section-divider">— Opciones de hospedaje (por precio) —</td></tr>
+      <tr>
+        <td class="hotel-col">Posada El Arcángel<br><span style="font-weight:400;font-size:.66rem;color:var(--muted)">5a Calle Poniente #26</span></td>
+        <td>—</td><td>8.1</td><td class="phone-cell">+502 7832-7426</td><td>~400m</td><td>~350m</td>
+        <td class="price-cell">$36<span class="gtq">Q279</span></td>
+        <td class="price-cell">$108<span class="gtq">Q837</span></td>
+        <td class="price-cell total-cell" style="color:#4ecca3">$216<span class="gtq">Q1,674</span></td>
+        <td class="links-cell"><a href="https://www.agoda.com/hotel-posada-el-arcangel/hotel/all/antigua-guatemala-gt.html?countryId=41&finalPriceView=1&isShowMobileAppPrice=false&cid=1918349&numberOfBedrooms=&familyMode=false&adults=2&children=0&rooms=2&maxRooms=0&checkIn=2026-04-8&isCalendarCallout=false&childAges=&numberOfGuest=0&missingChildAges=false&travellerType=3&showReviewSubmissionEntry=false&currencyCode=GTQ&isFreeOccSearch=false&los=2&searchrequestid=b0103011-35fa-4a8f-abbf-bee2955a70f7&ds=tF2J2SRxlBoCh5cQ" target="_blank">🛏️ Agoda</a></td>
+      </tr>
+      <tr>
+        <td class="hotel-col">La Quinta Santa Lucía<br><span style="font-weight:400;font-size:.66rem;color:var(--muted)">Czda. Sta. Lucía Norte #5</span></td>
+        <td>2⭐</td><td>8.1</td><td class="phone-cell">+502 7832-7426</td><td>~500m</td><td>~350m</td>
+        <td class="price-cell">$47<span class="gtq">Q364</span></td>
+        <td class="price-cell">$141<span class="gtq">Q1,093</span></td>
+        <td class="price-cell total-cell" style="color:#4ecca3">$282<span class="gtq">Q2,186</span></td>
+        <td class="links-cell"><a href="https://www.agoda.com/la-quinta-santa-lucia/hotel/all/antigua-guatemala-gt.html?countryId=41&finalPriceView=1&isShowMobileAppPrice=false&cid=1918349&numberOfBedrooms=&familyMode=false&adults=2&children=0&rooms=2&maxRooms=0&checkIn=2026-04-8&isCalendarCallout=false&childAges=&numberOfGuest=0&missingChildAges=false&travellerType=3&showReviewSubmissionEntry=false&currencyCode=GTQ&isFreeOccSearch=false&los=2&searchrequestid=b0103011-35fa-4a8f-abbf-bee2955a70f7&ds=tF2J2SRxlBoCh5cQ" target="_blank">🛏️ Agoda</a></td>
+      </tr>
+      <tr>
+        <td class="hotel-col">P. San Carlos La Quinta<br><span style="font-weight:400;font-size:.66rem;color:var(--muted)">5ta Calle Poniente #22</span></td>
+        <td>2⭐</td><td>8.1</td><td class="phone-cell">+502 7832-4698</td><td>~300m</td><td>~200m</td>
+        <td class="price-cell">$50<span class="gtq">Q388</span></td>
+        <td class="price-cell">$150<span class="gtq">Q1,163</span></td>
+        <td class="price-cell total-cell" style="color:#4ecca3">$300<span class="gtq">Q2,325</span></td>
+        <td class="links-cell">
+          <a href="https://www.agoda.com/es-es/posada-de-san-carlos-la-quinta/hotel/all/antigua-guatemala-gt.html?countryId=41&finalPriceView=1&isShowMobileAppPrice=false&cid=1918349&numberOfBedrooms=&familyMode=false&adults=2&children=0&rooms=2&maxRooms=0&checkIn=2026-04-8&isCalendarCallout=false&childAges=&numberOfGuest=0&missingChildAges=false&travellerType=3&showReviewSubmissionEntry=false&currencyCode=GTQ&isFreeOccSearch=false&los=2&searchrequestid=7bde1e9b-86e0-4dff-96d6-b85f4d7dee7b&ds=tF2J2SRxlBoCh5cQ" target="_blank">🛏️ Agoda</a><br>
+          <a href="https://hotelesposadadesancarlos.com/la-quinta/" target="_blank">🌐 Web</a>
+          
+        </td>
+      </tr>
+      <tr>
+        <td class="hotel-col">Hotel Don Valentino<br><span style="font-weight:400;font-size:.66rem;color:var(--muted)">5ta Calle Poniente #28</span></td>
+        <td>3⭐</td><td>7.2</td><td class="phone-cell">+502 7832-0384</td><td>~450m</td><td>~250m</td>
+        <td class="price-cell">$50<span class="gtq">Q388</span></td>
+        <td class="price-cell">$150<span class="gtq">Q1,163</span></td>
+        <td class="price-cell total-cell" style="color:#4ecca3">$300<span class="gtq">Q2,325</span></td>
+        <td class="links-cell">
+          <a href="https://www.agoda.com/posada-don-valentino-by-ahs/hotel/antigua-guatemala-gt.html?countryId=41&finalPriceView=1&isShowMobileAppPrice=false&cid=1918349&numberOfBedrooms=&familyMode=false&adults=2&children=0&rooms=2&maxRooms=0&checkIn=2026-04-8&isCalendarCallout=false&childAges=&numberOfGuest=0&missingChildAges=false&travellerType=3&showReviewSubmissionEntry=false&currencyCode=GTQ&isFreeOccSearch=false&tspTypes=2%2C8&los=2&searchrequestid=b0103011-35fa-4a8f-abbf-bee2955a70f7&ds=tF2J2SRxlBoCh5cQ" target="_blank">🛏️ Agoda</a><br>
+        
+    
+        </td>
+      </tr>
+      <tr>
+        <td class="hotel-col">Posada San Vicente<br><span style="font-weight:400;font-size:.66rem;color:var(--muted)">6a Av. Sur #6</span></td>
+        <td>3⭐</td><td>8.5</td><td class="phone-cell">+502 7832-3311</td><td>~200m</td><td>~100m</td>
+        <td class="price-cell">$50<span class="gtq">Q388</span></td>
+        <td class="price-cell">$150<span class="gtq">Q1,163</span></td>
+        <td class="price-cell total-cell" style="color:#4ecca3">$300<span class="gtq">Q2,325</span></td>
+        <td class="links-cell">
+          <a href="https://www.agoda.com/posada-san-vicente-by-ahs/hotel/all/antigua-guatemala-gt.html?countryId=41&finalPriceView=1&isShowMobileAppPrice=false&cid=1918349&numberOfBedrooms=&familyMode=false&adults=2&children=0&rooms=2&maxRooms=0&checkIn=2026-04-8&isCalendarCallout=false&childAges=&numberOfGuest=0&missingChildAges=false&travellerType=3&showReviewSubmissionEntry=false&currencyCode=GTQ&isFreeOccSearch=false&los=2&searchrequestid=b0103011-35fa-4a8f-abbf-bee2955a70f7&ds=tF2J2SRxlBoCh5cQ" target="_blank">🛏️ Agoda</a><br>
+          <a href="https://www.posadasanvicente.com" target="_blank">🌐 Web</a>
+          <a href="https://www.facebook.com/hotelposadasanvicente" target="_blank">📘 FB</a>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- AMENITIES -->
+  <h2 style="margin-top:30px;">Servicios y Amenidades</h2>
+  <p class="subtitle">Comparación de características relevantes</p>
+  <table class="comp-table">
+    <thead><tr><th>Hotel</th><th># Hab.</th><th>Baño priv.</th><th>WiFi</th><th>Desayuno</th><th>Cocina</th><th>Extras destacados</th></tr></thead>
+    <tbody>
+      <tr class="ref-row">
+        <td class="hotel-col">Porta Hotel</td><td>112</td><td>✅ Lluvia</td><td>✅ 25+Mbps</td><td>💲 $20-25</td><td>❌</td><td>Spa Ceiba, restaurante Los Moros, chimenea, A/C, jardines, estacionamiento gratis</td>
+      </tr>
+      <tr><td class="hotel-col">Posada El Arcángel</td><td>12</td><td>✅</td><td>✅</td><td>❌</td><td>✅ Compart.</td><td>Cafetera, microondas, terraza. Junto a La Bodegona</td></tr>
+      <tr><td class="hotel-col">Qta. Santa Lucía</td><td>31</td><td>✅</td><td>✅</td><td>❌</td><td>❌</td><td>Terraza panorámica, junto al mercado, mascotas gratis</td></tr>
+      <tr><td class="hotel-col">San Carlos La Quinta</td><td>9</td><td>✅</td><td>✅</td><td>✅ Incluido</td><td>✅ Compart.</td><td>Terraza volcanes, jardín, ambiente familiar. Desayuno incluido</td></tr>
+      <tr><td class="hotel-col">Don Valentino</td><td>18</td><td>✅</td><td>✅ 100+Mbps</td><td>💲 Adicional</td><td>✅ Compart.</td><td>Sauna, minibar, camas antiestrés, cibercafé, agencia viajes</td></tr>
+      <tr><td class="hotel-col">Posada San Vicente</td><td>23</td><td>✅</td><td>✅ 100+Mbps</td><td>💲 $7/adulto</td><td>✅ Compart.</td><td>Camas Tempur-Pedic, terraza 360°, minibar, caja fuerte, refrigerador</td></tr>
+    </tbody>
+  </table>
+
+  <div class="note-box">
+    <strong>⚠️ Notas importantes:</strong><br><br>
+    • Los precios son <strong>estimados</strong> (marzo 2026). Los enlaces de Agoda ya incluyen la configuración de 2 habitaciones, 2 adultos, check-in 8 de abril, moneda GTQ.<br>
+    • <strong>Abril 8 es posterior a Semana Santa</strong> (29 mar – 5 abr 2026), precios deberían ser regulares.<br>
+    • <strong>Don Valentino</strong>: Single $50, Double $65 en sitio oficial (impuestos incluidos).<br>
+    • <strong>Posada San Vicente</strong>: 6% adicional con tarjeta crédito. Su TC: $1 = Q7.80.<br>
+    • <strong>San Carlos La Quinta</strong>: desayuno continental o americano incluido en tarifa.<br>
+    • <strong>La Quinta Santa Lucía</strong>: pago anticipado por transferencia. 5% recargo con tarjeta.<br>
+    • Distancias aproximadas en línea recta. TC: <strong>1 USD ≈ Q7.75</strong>.
+  </div>
+</div>
+</div>
+
+<script>
+function showPanel(n,el){document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));document.getElementById('panel-'+n).classList.add('active');el.classList.add('active');if(n==='map')setTimeout(()=>map.invalidateSize(),100);}
+
+const H=[
+  {id:'porta',name:'Porta Hotel Antigua',lat:14.5567,lng:-90.7345,price:'$185/n',color:'#f5c542',isRef:true,url:'https://www.portahotelantigua.com/es/habitaciones'},
+  {id:'sancarlos',name:'P. San Carlos La Quinta',lat:14.5563,lng:-90.7371,price:'$50/n',color:'#4ecca3',isRef:false,url:'https://www.agoda.com/es-es/posada-de-san-carlos-la-quinta/hotel/all/antigua-guatemala-gt.html'},
+  {id:'arcangel',name:'Posada El Arcángel',lat:14.5570,lng:-90.7379,price:'$36/n',color:'#4ecca3',isRef:false,url:'https://www.agoda.com/hotel-posada-el-arcangel/hotel/all/antigua-guatemala-gt.html'},
+  {id:'sanvicente',name:'Posada San Vicente',lat:14.5553,lng:-90.7338,price:'$50/n',color:'#4ecca3',isRef:false,url:'https://www.agoda.com/posada-san-vicente-by-ahs/hotel/all/antigua-guatemala-gt.html'},
+  {id:'valentino',name:'Hotel Don Valentino',lat:14.5564,lng:-90.7383,price:'$50/n',color:'#4ecca3',isRef:false,url:'https://www.agoda.com/posada-don-valentino-by-ahs/hotel/antigua-guatemala-gt.html'},
+  {id:'santalucia',name:'Qta. Santa Lucía',lat:14.5590,lng:-90.7330,price:'$47/n',color:'#4ecca3',isRef:false,url:'https://www.agoda.com/la-quinta-santa-lucia/hotel/all/antigua-guatemala-gt.html'}
+];
+const map=L.map('map').setView([14.5570,-90.7355],16);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{attribution:'© OSM © CARTO',maxZoom:19}).addTo(map);
+const markers={};
+H.forEach(h=>{
+  const s=h.isRef?18:12;
+  const icon=L.divIcon({className:'',html:`<div style="width:${s*2}px;height:${s*2}px;background:${h.color};border-radius:50%;border:${h.isRef?'3px solid #f5c542':'2px solid #4ecca3'};box-shadow:${h.isRef?'0 0 12px rgba(245,197,66,.6)':'0 0 8px rgba(78,204,163,.4)'};display:flex;align-items:center;justify-content:center;font-size:${h.isRef?14:10}px;font-weight:bold;color:#1a1a2e;">${h.isRef?'★':'●'}</div>`,iconSize:[s*2,s*2],iconAnchor:[s,s],popupAnchor:[0,-s]});
+  const m=L.marker([h.lat,h.lng],{icon}).addTo(map);
+  m.bindPopup(`<div class="popup-name">${h.name}</div><div class="popup-price">${h.price}</div>${h.isRef?'<div style="font-size:.65rem;color:#f5c542;">⭐ Referencia</div>':''}<a class="popup-link" href="${h.url}" target="_blank">Reservar →</a>`,{maxWidth:240});
+  const lbl=L.tooltip({permanent:true,direction:h.isRef?'top':'right',className:'',offset:h.isRef?[0,-20]:[14,0]});
+  lbl.setContent(`<div style="background:rgba(22,33,62,.92);color:${h.color};padding:2px 7px;border-radius:5px;font-family:'DM Sans',sans-serif;font-size:10px;font-weight:600;border:1px solid ${h.color}33;white-space:nowrap;">${h.name} <span style="color:#eee;font-weight:400">${h.price}</span></div>`);
+  m.bindTooltip(lbl);markers[h.id]=m;
+});
+H.filter(h=>!h.isRef).forEach(h=>{L.polyline([[14.5567,-90.7345],[h.lat,h.lng]],{color:'#e94560',weight:1.5,opacity:.3,dashArray:'6,6'}).addTo(map);});
+function flyTo(lat,lng,id){map.flyTo([lat,lng],17,{duration:.7});if(markers[id])markers[id].openPopup();}
+</script>
+</body>
+</html>
